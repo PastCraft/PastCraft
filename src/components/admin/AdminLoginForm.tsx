@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, Lock, Orbit } from "lucide-react";
+import { AlertCircle, ArrowLeft, Lock } from "lucide-react";
+import { BrandIcon } from "@/components/ui/BrandIcon";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface AdminLoginFormProps {
@@ -78,9 +79,7 @@ export function AdminLoginForm({
 
         <div className="mt-6 glass-panel rounded-3xl p-8">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-400/35 bg-sky-500/15 text-sky-300">
-              <Orbit className="h-5 w-5" aria-hidden="true" />
-            </span>
+            <BrandIcon alt="PastCraft Admin logo" className="h-10 w-10" />
             <div>
               <h1 className="font-display text-xl font-semibold text-white">
                 Administrator Sign In

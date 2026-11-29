@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, Orbit, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { BrandIcon } from "@/components/ui/BrandIcon";
 import { PlatformIcon } from "@/components/ui/PlatformIcon";
 import type { CommunitySettings } from "@/types/community";
 
@@ -48,18 +49,11 @@ export function Navbar({ settings }: NavbarProps) {
     >
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <a href="#home" className="group flex items-center gap-3 text-slate-100">
-          {settings.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={settings.logo_url}
-              alt={`${settings.community_name} logo`}
-              className="h-9 w-9 rounded-full border border-sky-400/30 object-cover"
-            />
-          ) : (
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-400/35 bg-sky-500/10 text-sky-300 shadow-[0_0_20px_rgba(56,189,248,0.2)] transition-transform duration-300 group-hover:scale-105">
-              <Orbit className="h-5 w-5" aria-hidden="true" />
-            </span>
-          )}
+          <BrandIcon
+            logoUrl={settings.logo_url}
+            alt={`${settings.community_name} logo`}
+            className="transition-transform duration-300 group-hover:scale-105"
+          />
           <span className="font-display text-base font-semibold tracking-wide text-slate-100 sm:text-lg">
             {settings.community_name}
           </span>
