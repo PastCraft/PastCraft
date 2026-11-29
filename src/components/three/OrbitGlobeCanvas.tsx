@@ -22,21 +22,18 @@ const GlobeClient = dynamic(() => import("./GlobeClient"), {
 
 const TEXTURE_URLS: Record<
   GlobeTexturePreset,
-  { globeImage: string; bumpImage: string; atmosphereColor: string }
+  { globeImage: string; atmosphereColor: string }
 > = {
   "deep-ocean": {
-    globeImage: "/textures/earth-blue-marble.jpg",
-    bumpImage: "/textures/earth-topology.png",
+    globeImage: "/textures/earth-pixel-ocean.png",
     atmosphereColor: "#38bdf8",
   },
   "night-lights": {
-    globeImage: "/textures/earth-night.jpg",
-    bumpImage: "/textures/earth-topology.png",
+    globeImage: "/textures/earth-pixel-night.png",
     atmosphereColor: "#60a5fa",
   },
   "blue-marble": {
-    globeImage: "/textures/earth-blue-marble.jpg",
-    bumpImage: "/textures/earth-topology.png",
+    globeImage: "/textures/earth-pixel-day.png",
     atmosphereColor: "#7dd3fc",
   },
 };
@@ -147,28 +144,8 @@ export function OrbitGlobeCanvas({
     };
   }, [width, height]);
 
-  const globeMaterial = useMemo(() => {
-    const mat = new THREE.MeshPhongMaterial();
-    if (texturePreset === "deep-ocean") {
-      mat.color = new THREE.Color("#8ec5ff");
-      mat.emissive = new THREE.Color("#06152d");
-      mat.emissiveIntensity = 0.55;
-      mat.shininess = 18;
-      mat.specular = new THREE.Color("#1d4ed8");
-    } else if (texturePreset === "night-lights") {
-      mat.color = new THREE.Color("#cbd5e1");
-      mat.emissive = new THREE.Color("#040b1a");
-      mat.emissiveIntensity = 0.35;
-      mat.shininess = 10;
-    } else {
-      mat.color = new THREE.Color("#e2e8f0");
-      mat.emissive = new THREE.Color("#040d21");
-      mat.emissiveIntensity = 0.25;
-      mat.shininess = 14;
-    }
-    mat.bumpScale = 5;
-    return mat;
-  }, [texturePreset]);
+  // Matte material: flat block colours, no shine or terrain bumps.
+  const globeMaterial = useMemo(() => new THREE.MeshLambertMaterial(), []);
 
   useEffect(() => {
     return () => {
@@ -395,7 +372,6 @@ export function OrbitGlobeCanvas({
         height={effectiveHeight}
         backgroundColor="rgba(0,0,0,0)"
         globeImageUrl={textureConfig.globeImage}
-        bumpImageUrl={textureConfig.bumpImage}
         globeMaterial={globeMaterial}
         showAtmosphere={true}
         atmosphereColor={textureConfig.atmosphereColor}
