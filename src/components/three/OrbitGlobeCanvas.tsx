@@ -61,6 +61,7 @@ export interface OrbitGlobeCanvasProps {
   width?: number;
   height?: number;
   initialAltitude?: number;
+  mobileAltitude?: number;
   zoomCommand?: GlobeZoomCommand | null;
   resetTrigger?: number;
 }
@@ -79,7 +80,8 @@ export function OrbitGlobeCanvas({
   reducedMotion = false,
   width,
   height,
-  initialAltitude = 2.25,
+  initialAltitude = 1.85,
+  mobileAltitude,
   zoomCommand = null,
   resetTrigger = 0,
 }: OrbitGlobeCanvasProps) {
@@ -180,23 +182,45 @@ export function OrbitGlobeCanvas({
 
     const controls =
       typeof globe.controls === "function" ? globe.controls() : null;
-    if (controls) {
-      controls.enableZoom = interactive && enableZoom;
-      controls.enablePan = false;
-      controls.enableRotate = interactive;
-      controls.minDistance = 155;
-      controls.maxDistance = 420;
-      controls.autoRotate = Boolean(
-        autoRotate && !reducedMotion && !isEffectivelyPaused && !selectedLocation
-      );
-      controls.autoRotateSpeed = autoRotateSpeed;
-    }
 
     if (isEffectivelyPaused) {
       globe.pauseAnimation?.();
     } else {
       globe.resumeAnimation?.();
     }
+
+    if (!controls) return;
+
+    controls.enableZoom = interactive && enableZoom;
+    controls.enablePan = false;
+    controls.enableRotate = interactive;
+    controls.minDistance = 135;
+    controls.maxDistance = 440;
+    // Allow unrestricted 360-degree horizontal orbit and full pole-to-pole tilt
+    controls.minAzimuthAngle = -Infinity;
+    controls.maxAzimuthAngle = Infinity;
+    controls.minPolarAngle = 0.01;
+    controls.maxPolarAngle = Math.PI - 0.01;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.autoRotate = Boolean(
+      autoRotate && !reducedMotion && !isEffectivelyPaused && !selectedLocation
+    );
+    controls.autoRotateSpeed = autoRotateSpeed;
+
+    // globe.gl throttles rotateSpeed on each 'change' event; keep drag responsive for 360 spinning
+    const syncRotateSpeed = () => {
+      const pov =
+        typeof globe.pointOfView === "function" ? globe.pointOfView() : null;
+      const alt = pov?.altitude ?? 2;
+      controls.rotateSpeed = Math.max(0.95, Math.min(1.85, alt * 0.55));
+    };
+
+    syncRotateSpeed();
+    controls.addEventListener("change", syncRotateSpeed);
+    return () => {
+      controls.removeEventListener("change", syncRotateSpeed);
+    };
   }, [
     globeReady,
     interactive,
@@ -208,12 +232,15 @@ export function OrbitGlobeCanvas({
     selectedLocation,
   ]);
 
+  const resolvedAltitude = isMobile
+    ? (mobileAltitude ?? initialAltitude + 0.25)
+    : initialAltitude;
+
   useEffect(() => {
     const globe = globeRef.current;
     if (!globe || !globeReady || typeof globe.pointOfView !== "function") return;
-    const altitude = isMobile ? initialAltitude + 0.35 : initialAltitude;
-    globe.pointOfView({ lat: 22, lng: 12, altitude }, 0);
-  }, [globeReady, initialAltitude, isMobile]);
+    globe.pointOfView({ lat: 22, lng: 12, altitude: resolvedAltitude }, 0);
+  }, [globeReady, resolvedAltitude]);
 
   useEffect(() => {
     const globe = globeRef.current;
@@ -275,11 +302,11 @@ export function OrbitGlobeCanvas({
       {
         lat: 22,
         lng: 12,
-        altitude: isMobile ? initialAltitude + 0.35 : initialAltitude,
+        altitude: resolvedAltitude,
       },
       reducedMotion ? 0 : 750
     );
-  }, [resetTrigger, globeReady, initialAltitude, isMobile, reducedMotion]);
+  }, [resetTrigger, globeReady, resolvedAltitude, reducedMotion]);
 
   const arcs = useMemo<GlobeArc[]>(() => {
     if (!showArcs) return [];
