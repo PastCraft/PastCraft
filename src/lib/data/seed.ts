@@ -16,7 +16,7 @@ export const SEED_SETTINGS: CommunitySettings = {
     "Connecting people, stories, and adventures across the world.",
   mission:
     "PastCraft brings together players, builders, storytellers, and friends across every time zone into one welcoming digital home grounded in curiosity, shared adventures, and lasting camaraderie.",
-  founded_at: "2022-04-12",
+  founded_at: "2024-02-29",
   logo_url: null,
   discord_url: DEFAULT_DISCORD_INVITE_URL,
   youtube_channel_id: null,
