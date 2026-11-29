@@ -267,7 +267,7 @@ export function OurWorldSection({
 
         {/* Interactive Globe + Location Inspector */}
         <div className="mt-8 grid gap-6 lg:grid-cols-12">
-          <div className="glass-panel relative flex min-h-[400px] items-center justify-center overflow-hidden rounded-3xl sm:min-h-[520px] lg:col-span-8">
+          <div className="glass-panel relative flex min-h-[380px] items-center justify-center overflow-hidden rounded-3xl sm:min-h-[520px] lg:col-span-8 lg:min-h-[680px] xl:min-h-[760px]">
             {globeMounted ? (
               <OrbitGlobeCanvas
                 locations={filteredLocations}
@@ -280,7 +280,8 @@ export function OurWorldSection({
                 selectedLocation={selectedLocation}
                 onSelectLocation={(loc) => onSelectLocation(loc)}
                 reducedMotion={prefersReducedMotion}
-                initialAltitude={2.15}
+                initialAltitude={1.82}
+                mobileAltitude={2.12}
                 zoomCommand={zoomCommand}
                 resetTrigger={resetTrigger}
               />

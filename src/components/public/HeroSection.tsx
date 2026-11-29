@@ -27,16 +27,16 @@ export function HeroSection({
       id="home"
       ref={heroRef}
       aria-labelledby="hero-heading"
-      className="pointer-events-none relative flex min-h-[128vh] flex-col justify-between pt-28 pb-32"
+      className="pointer-events-none relative flex min-h-screen flex-col justify-between pt-64 pb-20 sm:pt-80 lg:min-h-[126vh] lg:pt-28 lg:pb-32"
     >
-      <div className="mx-auto my-auto w-full max-w-7xl px-4 pt-8 pb-20 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-12 sm:px-6 lg:my-auto lg:px-8 lg:pt-8 lg:pb-20">
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, ease: "easeOut" }}
-          className="pointer-events-auto max-w-2xl"
+          className="pointer-events-none max-w-xl"
         >
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-sky-400/25 bg-slate-950/65 px-3.5 py-1.5 text-xs font-medium tracking-widest text-sky-300 uppercase backdrop-blur-md">
+          <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-sky-400/25 bg-slate-950/65 px-3.5 py-1.5 text-xs font-medium tracking-widest text-sky-300 uppercase backdrop-blur-md">
             <span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]" />
             <span>
               {settings.community_name} · {settings.tagline}
@@ -45,16 +45,16 @@ export function HeroSection({
 
           <h1
             id="hero-heading"
-            className="mt-6 font-display text-4xl leading-[1.08] font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl"
+            className="pointer-events-auto mt-6 w-fit max-w-full font-display text-4xl leading-[1.08] font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl"
           >
             {settings.hero_heading}
           </h1>
 
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+          <p className="pointer-events-auto mt-6 w-fit max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
             {settings.description}
           </p>
 
-          <div className="mt-9 flex flex-wrap items-center gap-4">
+          <div className="pointer-events-auto mt-9 flex w-fit flex-wrap items-center gap-4">
             {settings.discord_url && (
               <a
                 href={settings.discord_url}
@@ -77,7 +77,7 @@ export function HeroSection({
           </div>
 
           {/* Subtle orbital telemetry strip */}
-          <div className="mt-12 max-w-lg rounded-2xl glass-panel p-4 sm:p-5">
+          <div className="pointer-events-auto mt-10 max-w-lg rounded-2xl glass-panel p-4 sm:mt-12 sm:p-5">
             {isDemoMode && (
               <p
                 data-testid="demo-mode-badge"
