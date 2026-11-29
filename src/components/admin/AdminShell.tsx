@@ -9,10 +9,10 @@ import {
   History,
   LayoutDashboard,
   LogOut,
-  Orbit,
   Settings,
   Share2,
 } from "lucide-react";
+import { BrandIcon } from "@/components/ui/BrandIcon";
 import type { AuthenticatedAdmin } from "@/lib/auth/admin";
 
 interface AdminShellProps {
@@ -46,9 +46,7 @@ export function AdminShell({ admin, children }: AdminShellProps) {
         <aside className="border-b border-slate-800/90 bg-slate-950/75 p-4 sm:p-6 lg:min-h-screen lg:w-68 lg:shrink-0 lg:border-r lg:border-b-0">
           <div className="flex flex-wrap items-center justify-between gap-3 lg:block">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-400/35 bg-sky-500/15 text-sky-300">
-                <Orbit className="h-5 w-5" aria-hidden="true" />
-              </span>
+              <BrandIcon alt="PastCraft Admin logo" />
               <div>
                 <p className="font-display text-sm font-semibold text-white">
                   PastCraft Admin

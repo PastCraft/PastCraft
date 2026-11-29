@@ -1,4 +1,4 @@
-import { Orbit } from "lucide-react";
+import { BrandIcon } from "@/components/ui/BrandIcon";
 import { PlatformIcon } from "@/components/ui/PlatformIcon";
 import type { CommunitySettings, SocialLink } from "@/types/community";
 
@@ -20,18 +20,11 @@ export function Footer({ settings, socialLinks, isDemoMode }: FooterProps) {
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
             <div className="flex items-center gap-3">
-              {settings.logo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={settings.logo_url}
-                  alt={`${settings.community_name} logo`}
-                  className="h-8 w-8 rounded-full border border-sky-400/30 object-cover"
-                />
-              ) : (
-                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-400/35 bg-sky-500/10 text-sky-300">
-                  <Orbit className="h-4 w-4" aria-hidden="true" />
-                </span>
-              )}
+              <BrandIcon
+                logoUrl={settings.logo_url}
+                alt={`${settings.community_name} logo`}
+                className="h-8 w-8 shadow-none"
+              />
               <span className="font-display text-lg font-semibold text-white">
                 {settings.community_name}
               </span>

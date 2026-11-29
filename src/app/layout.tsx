@@ -37,6 +37,21 @@ export const metadata: Metadata = {
     description:
       "One community. One world. Countless connections. Explore PastCraft across continents.",
     type: "website",
+    images: [
+      {
+        url: "/images/pastcraft-icon.png",
+        width: 500,
+        height: 500,
+        alt: "PastCraft Community Icon",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "PastCraft",
+    description:
+      "One community. One world. Countless connections. Explore PastCraft across continents.",
+    images: ["/images/pastcraft-icon.png"],
   },
 };
 

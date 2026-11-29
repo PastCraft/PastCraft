@@ -301,4 +301,42 @@ describe("PastCraftExperience Public UI", () => {
       screen.getByRole("link", { name: /Join Our Discord/i })
     ).toHaveAttribute("href", "https://discord.gg/NNXXb9DKJv");
   });
+
+  it("renders the PastCraft asset brand icon by default and honors custom logo_url", () => {
+    const defaultPayload = buildMockPayload("seed");
+    const { unmount } = render(
+      <PastCraftExperience
+        community={defaultPayload}
+        youtubeFeed={emptyYouTubeFeed}
+      />
+    );
+
+    const defaultLogos = screen.getAllByAltText("PastCraft logo");
+    expect(defaultLogos.length).toBeGreaterThanOrEqual(2);
+    for (const logo of defaultLogos) {
+      expect(logo).toHaveAttribute("src", "/images/pastcraft-icon.png");
+    }
+    unmount();
+
+    const customPayload = buildMockPayload("supabase");
+    customPayload.settings = {
+      ...customPayload.settings,
+      logo_url: "https://cdn.example.com/custom-logo.png",
+    };
+
+    render(
+      <PastCraftExperience
+        community={customPayload}
+        youtubeFeed={emptyYouTubeFeed}
+      />
+    );
+
+    const customLogos = screen.getAllByAltText("PastCraft logo");
+    for (const logo of customLogos) {
+      expect(logo).toHaveAttribute(
+        "src",
+        "https://cdn.example.com/custom-logo.png"
+      );
+    }
+  });
 });
