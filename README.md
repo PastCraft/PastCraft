@@ -20,10 +20,10 @@ Behind the visual journey, PastCraft serves as a central international hub conne
 
 - **Three-Layer Persistent Background Architecture**
   - Deep-space gradient backdrop (`#02050e`).
-  - Persistent Three.js starfield (`StarfieldBackground`) with configurable density, mobile particle scaling, tab-visibility pause, `prefers-reduced-motion` support, and CSS fallback when WebGL is unavailable.
+  - Persistent voxel-style space scene (`StarfieldBackground`: square stars, block nebula, cube asteroids) with configurable density, mobile particle scaling, tab-visibility pause, `prefers-reduced-motion` support, and CSS fallback when WebGL is unavailable.
   - Transparent scroll-linked `react-globe.gl` Earth (`HeroGlobeBackdrop`) driven by `motion/react` scroll progress.
 - **Interactive "Our World" Explorer**
-  - Selectable local Earth textures (`Deep Ocean`, `Night Lights`, `Blue Marble`), custom markers scaled by voluntary city/country member aggregates, optional connection arcs, zoom/reset controls, continent & country filters, and an accessible directory.
+  - Selectable blocky pixel Earth textures (`Deep Ocean`, `Night Lights`, `Blue Marble`), custom markers scaled by voluntary city/country member aggregates, optional connection arcs, zoom/reset controls, continent & country filters, and an accessible directory.
 - **Chronological PastCraft History**
   - Database-driven alternating timeline with categories (`Foundation`, `Server development`, `Minecraft server milestones`, `Community events`, `Achievements`, `Community expansion`, `Important announcements`), optional images, and milestone links.
 - **Three-Mechanism Discord Integration**

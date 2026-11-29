@@ -22,26 +22,78 @@ const DENSITY_COUNTS: Record<StarDensityPreset, number> = {
   dense: 2500,
 };
 
-function createStarSpriteTexture(): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
+// Deterministic pseudo-random value so the scenery looks the same on every visit.
+function hash(x: number, y: number): number {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+function smoothNoise(x: number, y: number): number {
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const tx = x - x0;
+  const ty = y - y0;
+  const top = hash(x0, y0) * (1 - tx) + hash(x0 + 1, y0) * tx;
+  const bottom = hash(x0, y0 + 1) * (1 - tx) + hash(x0 + 1, y0 + 1) * tx;
+  return top * (1 - ty) + bottom * ty;
+}
+
+const NEBULA_COLUMNS = 96;
+const NEBULA_ROWS = 54;
+
+/** Paints one pixel per block; CSS scales it up with hard edges. */
+function paintBlockNebula(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
+  if (!ctx) return;
+  const layers = [
+    { rgb: "109, 40, 217", offset: 3 }, // purple
+    { rgb: "14, 116, 144", offset: 41 }, // teal
+  ];
+  for (const { rgb, offset } of layers) {
+    for (let y = 0; y < NEBULA_ROWS; y++) {
+      for (let x = 0; x < NEBULA_COLUMNS; x++) {
+        const value =
+          smoothNoise(x / 14 + offset, y / 14 + offset) * 0.7 +
+          smoothNoise(x / 5 + offset, y / 5 + offset) * 0.3;
+        // Three hard steps instead of a smooth gradient.
+        const step = Math.min(3, Math.floor((value - 0.52) / 0.08) + 1);
+        if (step <= 0) continue;
+        ctx.fillStyle = `rgba(${rgb}, ${step * 0.07})`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+}
 
-  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gradient.addColorStop(0, "rgba(255, 255, 255, 1)");
-  gradient.addColorStop(0.22, "rgba(224, 242, 254, 0.88)");
-  gradient.addColorStop(0.55, "rgba(56, 189, 248, 0.22)");
-  gradient.addColorStop(1, "rgba(2, 5, 14, 0)");
+// Screen positions (-1..1) and cube size in pixels for the floating voxel rocks.
+const ASTEROIDS = [
+  { x: -0.82, y: 0.62, size: 14 },
+  { x: 0.86, y: -0.46, size: 18 },
+  { x: -0.68, y: -0.72, size: 10 },
+  { x: 0.58, y: 0.78, size: 8 },
+];
 
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 64, 64);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.needsUpdate = true;
-  return texture;
+/**
+ * Builds a lumpy cluster of cubes that shares one geometry and material.
+ */
+function createVoxelAsteroid(
+  geometry: THREE.BoxGeometry,
+  material: THREE.Material,
+  seed: number
+): THREE.Group {
+  const group = new THREE.Group();
+  for (let x = -1; x <= 1; x++) {
+    for (let y = -1; y <= 1; y++) {
+      for (let z = -1; z <= 1; z++) {
+        const distance = Math.abs(x) + Math.abs(y) + Math.abs(z);
+        if (distance > 1 && hash(x * 5 + z + seed, y * 3 - z) < 0.62) continue;
+        const block = new THREE.Mesh(geometry, material);
+        block.position.set(x, y, z);
+        group.add(block);
+      }
+    }
+  }
+  return group;
 }
 
 /**
@@ -52,16 +104,23 @@ function createStarSpriteTexture(): THREE.CanvasTexture | null {
  */
 export function StarfieldBackground({
   density = "balanced",
-  size = 3.1,
+  size = 3,
   opacity = 0.88,
   speed = 1,
 }: StarfieldBackgroundProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const nebulaRef = useRef<HTMLCanvasElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const webglSupported = useWebGLSupport();
   const [rendererFailed, setRendererFailed] = useState(false);
 
   const showWebGL = webglSupported && !rendererFailed;
+
+  useEffect(() => {
+    if (showWebGL && nebulaRef.current) {
+      paintBlockNebula(nebulaRef.current);
+    }
+  }, [showWebGL]);
 
   useEffect(() => {
     if (!showWebGL || !containerRef.current) {
@@ -132,16 +191,14 @@ export function StarfieldBackground({
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 
-    const spriteTexture = createStarSpriteTexture();
+    // Untextured points render as hard-edged squares: blocky stars.
     const material = new THREE.PointsMaterial({
-      size: mobile ? Math.max(2.1, size * 0.84) : size,
-      map: spriteTexture ?? undefined,
+      size: mobile ? Math.max(2, size - 1) : size,
       vertexColors: true,
       transparent: true,
       opacity,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      sizeAttenuation: true,
+      sizeAttenuation: false,
     });
 
     const starPoints = new THREE.Points(geometry, material);
@@ -163,7 +220,8 @@ export function StarfieldBackground({
     );
     const baseDistantOpacity = Math.max(0.15, opacity * 0.5);
     const distantMaterial = new THREE.PointsMaterial({
-      size: Math.max(1.2, size * 0.52),
+      size: Math.max(1, Math.round(size * 0.5)),
+      sizeAttenuation: false,
       color: new THREE.Color("#94a3b8"),
       transparent: true,
       opacity: baseDistantOpacity,
@@ -171,6 +229,35 @@ export function StarfieldBackground({
     });
     const distantStars = new THREE.Points(distantGeometry, distantMaterial);
     scene.add(distantStars);
+
+    // Floating voxel asteroids near the screen edges
+    scene.add(new THREE.AmbientLight("#8b9bd4", 1.1));
+    const sunLight = new THREE.DirectionalLight("#ffffff", 2);
+    sunLight.position.set(-1, 1, 1);
+    scene.add(sunLight);
+    const blockGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const rockMaterial = new THREE.MeshLambertMaterial({ color: "#6b6478" });
+    const asteroids = ASTEROIDS.slice(0, mobile ? 2 : ASTEROIDS.length).map(
+      (_, index) => {
+        const rock = createVoxelAsteroid(blockGeometry, rockMaterial, index * 11);
+        rock.rotation.set(0.5 + index, 0.7 * index, 0);
+        scene.add(rock);
+        return rock;
+      }
+    );
+
+    const placeAsteroids = () => {
+      // Half of the visible height at z = 0 for this camera.
+      const halfHeight =
+        Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+      const unitsPerPixel = (halfHeight * 2) / Math.max(window.innerHeight, 1);
+      asteroids.forEach((rock, index) => {
+        const { x, y, size: blockSize } = ASTEROIDS[index];
+        rock.position.set(x * halfHeight * camera.aspect, y * halfHeight, 0);
+        rock.scale.setScalar(blockSize * unitsPerPixel);
+      });
+    };
+    placeAsteroids();
 
     let frameId: number | null = null;
     let isPageHidden = document.visibilityState === "hidden";
@@ -191,6 +278,10 @@ export function StarfieldBackground({
       starPoints.rotation.y += 0.00014 * speed;
       starPoints.rotation.x += 0.00004 * speed;
       distantStars.rotation.y += 0.00006 * speed;
+      asteroids.forEach((rock, index) => {
+        rock.rotation.x += 0.0012 * speed;
+        rock.rotation.y += (0.0016 + index * 0.0003) * speed;
+      });
       // Restrained gentle twinkle on distant star dust
       distantMaterial.opacity =
         baseDistantOpacity * (0.85 + 0.15 * Math.sin(elapsed * 1.4));
@@ -220,6 +311,7 @@ export function StarfieldBackground({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      placeAsteroids();
       renderSingleFrame();
     };
 
@@ -237,7 +329,8 @@ export function StarfieldBackground({
       material.dispose();
       distantGeometry.dispose();
       distantMaterial.dispose();
-      spriteTexture?.dispose();
+      blockGeometry.dispose();
+      rockMaterial.dispose();
       renderer?.dispose();
 
       if (renderer?.domElement && renderer.domElement.parentNode === container) {
@@ -265,7 +358,15 @@ export function StarfieldBackground({
       />
 
       {showWebGL ? (
-        <div ref={containerRef} className="absolute inset-0" />
+        <>
+          <canvas
+            ref={nebulaRef}
+            width={NEBULA_COLUMNS}
+            height={NEBULA_ROWS}
+            className="absolute inset-0 h-full w-full object-cover [image-rendering:pixelated]"
+          />
+          <div ref={containerRef} className="absolute inset-0" />
+        </>
       ) : (
         <div
           data-testid="starfield-fallback"
