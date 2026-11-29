@@ -246,6 +246,8 @@ export function StarfieldBackground({
       }
     );
 
+    let elapsed = 0;
+
     const placeAsteroids = () => {
       // Half of the visible height at z = 0 for this camera.
       const halfHeight =
@@ -253,7 +255,19 @@ export function StarfieldBackground({
       const unitsPerPixel = (halfHeight * 2) / Math.max(window.innerHeight, 1);
       asteroids.forEach((rock, index) => {
         const { x, y, size: blockSize } = ASTEROIDS[index];
-        rock.position.set(x * halfHeight * camera.aspect, y * halfHeight, 0);
+        // Slow looping drift around the home spot, different for each rock.
+        const phase = index * 1.7;
+        const driftX =
+          Math.sin(elapsed * 0.35 + phase) * 45 +
+          Math.sin(elapsed * 0.13 + phase * 2) * 30;
+        const driftY =
+          Math.cos(elapsed * 0.45 + phase) * 35 +
+          Math.sin(elapsed * 0.17 + phase) * 20;
+        rock.position.set(
+          x * halfHeight * camera.aspect + driftX * unitsPerPixel,
+          y * halfHeight + driftY * unitsPerPixel,
+          0
+        );
         rock.scale.setScalar(blockSize * unitsPerPixel);
       });
     };
@@ -261,7 +275,6 @@ export function StarfieldBackground({
 
     let frameId: number | null = null;
     let isPageHidden = document.visibilityState === "hidden";
-    let elapsed = 0;
 
     const renderSingleFrame = () => {
       if (renderer) {
@@ -278,6 +291,7 @@ export function StarfieldBackground({
       starPoints.rotation.y += 0.00014 * speed;
       starPoints.rotation.x += 0.00004 * speed;
       distantStars.rotation.y += 0.00006 * speed;
+      placeAsteroids();
       asteroids.forEach((rock, index) => {
         rock.rotation.x += 0.0012 * speed;
         rock.rotation.y += (0.0016 + index * 0.0003) * speed;

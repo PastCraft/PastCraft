@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { GlobeMethods } from "react-globe.gl";
+import { TrackballControls } from "three/examples/jsm/controls/TrackballControls.js";
 import { formatNumber } from "@/lib/utils/format";
 import { buildConnectionArcs } from "@/lib/utils/geography";
 import {
@@ -25,18 +26,25 @@ const TEXTURE_URLS: Record<
   { globeImage: string; atmosphereColor: string }
 > = {
   "deep-ocean": {
-    globeImage: "/textures/earth-pixel-ocean.png",
+    globeImage: "/textures/earth-simple-ocean.png",
     atmosphereColor: "#38bdf8",
   },
   "night-lights": {
-    globeImage: "/textures/earth-pixel-night.png",
+    globeImage: "/textures/earth-simple-night.png",
     atmosphereColor: "#60a5fa",
   },
   "blue-marble": {
-    globeImage: "/textures/earth-pixel-day.png",
+    globeImage: "/textures/earth-simple-day.png",
     atmosphereColor: "#7dd3fc",
   },
 };
+
+/** Puts north back at the top after the globe has been tumbled. */
+function levelCamera(globe: GlobeMethods) {
+  if (typeof globe.camera === "function") {
+    globe.camera().up.set(0, 1, 0);
+  }
+}
 
 export interface GlobeZoomCommand {
   direction: 1 | -1;
@@ -144,7 +152,7 @@ export function OrbitGlobeCanvas({
     };
   }, [width, height]);
 
-  // Matte material: flat block colours, no shine or terrain bumps.
+  // Matte material: flat colours, no shine or terrain bumps.
   const globeMaterial = useMemo(() => new THREE.MeshLambertMaterial(), []);
 
   useEffect(() => {
@@ -153,55 +161,88 @@ export function OrbitGlobeCanvas({
     };
   }, [globeMaterial]);
 
+  const trackballRef = useRef<TrackballControls | null>(null);
+
+  // globe.gl always uses OrbitControls, which stop at the poles. Switch them off
+  // and drive the camera with trackball controls so the globe tumbles any way.
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || !globeReady || typeof globe.camera !== "function") return;
+
+    const builtIn = globe.controls() as { enabled: boolean };
+    builtIn.enabled = false;
+
+    const canvas = globe.renderer().domElement;
+    const controls = new TrackballControls(globe.camera(), canvas);
+    controls.noPan = true;
+    controls.minDistance = 135;
+    controls.maxDistance = 440;
+    controls.rotateSpeed = 2.2;
+    controls.dynamicDampingFactor = 0.12;
+    trackballRef.current = controls;
+
+    return () => {
+      trackballRef.current = null;
+      controls.dispose();
+      builtIn.enabled = true;
+    };
+  }, [globeReady]);
+
+  useEffect(() => {
+    const controls = trackballRef.current;
+    if (!controls) return;
+    controls.noRotate = !interactive;
+    controls.noZoom = !(interactive && enableZoom);
+    controls.handleResize();
+  }, [globeReady, interactive, enableZoom, effectiveWidth, effectiveHeight]);
+
   useEffect(() => {
     const globe = globeRef.current;
     if (!globe || !globeReady) return;
 
-    const controls =
-      typeof globe.controls === "function" ? globe.controls() : null;
-
     if (isEffectivelyPaused) {
       globe.pauseAnimation?.();
-    } else {
-      globe.resumeAnimation?.();
+      return;
     }
+    globe.resumeAnimation?.();
 
+    const controls = trackballRef.current;
     if (!controls) return;
 
-    controls.enableZoom = interactive && enableZoom;
-    controls.enablePan = false;
-    controls.enableRotate = interactive;
-    controls.minDistance = 135;
-    controls.maxDistance = 440;
-    // Allow unrestricted 360-degree horizontal orbit and full pole-to-pole tilt
-    controls.minAzimuthAngle = -Infinity;
-    controls.maxAzimuthAngle = Infinity;
-    controls.minPolarAngle = 0.01;
-    controls.maxPolarAngle = Math.PI - 0.01;
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.autoRotate = Boolean(
-      autoRotate && !reducedMotion && !isEffectivelyPaused && !selectedLocation
-    );
-    controls.autoRotateSpeed = autoRotateSpeed;
-
-    // globe.gl throttles rotateSpeed on each 'change' event; keep drag responsive for 360 spinning
-    const syncRotateSpeed = () => {
-      const pov =
-        typeof globe.pointOfView === "function" ? globe.pointOfView() : null;
-      const alt = pov?.altitude ?? 2;
-      controls.rotateSpeed = Math.max(0.95, Math.min(1.85, alt * 0.55));
+    const spinning = autoRotate && !reducedMotion && !selectedLocation;
+    let dragging = false;
+    const startDrag = () => {
+      dragging = true;
     };
+    const endDrag = () => {
+      dragging = false;
+    };
+    controls.addEventListener("start", startDrag);
+    controls.addEventListener("end", endDrag);
 
-    syncRotateSpeed();
-    controls.addEventListener("change", syncRotateSpeed);
+    let last = performance.now();
+    let frameId = window.requestAnimationFrame(function tick(now) {
+      const seconds = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (spinning && !dragging) {
+        const camera = globe.camera();
+        // Same pace as OrbitControls: speed 1 is one turn per minute.
+        camera.position.applyAxisAngle(
+          camera.up.clone().normalize(),
+          -((Math.PI * 2) / 60) * autoRotateSpeed * seconds
+        );
+      }
+      controls.update();
+      frameId = window.requestAnimationFrame(tick);
+    });
+
     return () => {
-      controls.removeEventListener("change", syncRotateSpeed);
+      window.cancelAnimationFrame(frameId);
+      controls.removeEventListener("start", startDrag);
+      controls.removeEventListener("end", endDrag);
     };
   }, [
     globeReady,
-    interactive,
-    enableZoom,
     autoRotate,
     autoRotateSpeed,
     reducedMotion,
@@ -216,6 +257,7 @@ export function OrbitGlobeCanvas({
   useEffect(() => {
     const globe = globeRef.current;
     if (!globe || !globeReady || typeof globe.pointOfView !== "function") return;
+    levelCamera(globe);
     globe.pointOfView({ lat: 22, lng: 12, altitude: resolvedAltitude }, 0);
   }, [globeReady, resolvedAltitude]);
 
@@ -230,6 +272,7 @@ export function OrbitGlobeCanvas({
       return;
     }
 
+    levelCamera(globe);
     globe.pointOfView(
       {
         lat: selectedLocation.latitude,
@@ -275,6 +318,7 @@ export function OrbitGlobeCanvas({
     ) {
       return;
     }
+    levelCamera(globe);
     globe.pointOfView(
       {
         lat: 22,

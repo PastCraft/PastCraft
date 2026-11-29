@@ -6,30 +6,24 @@ import { OrbitGlobeCanvas } from "@/components/three/OrbitGlobeCanvas";
 import { SEED_LOCATIONS } from "@/lib/data/seed";
 import * as webglUtils from "@/lib/utils/webgl";
 
-const mockControls = {
-  enableZoom: false,
-  enablePan: true,
-  enableRotate: false,
-  minDistance: 0,
-  maxDistance: 0,
-  minAzimuthAngle: 0,
-  maxAzimuthAngle: 0,
-  minPolarAngle: 0,
-  maxPolarAngle: 0,
-  enableDamping: false,
-  dampingFactor: 0,
-  autoRotate: false,
-  autoRotateSpeed: 0,
-  rotateSpeed: 0.3,
-  listeners: new Map<string, Set<() => void>>(),
-  addEventListener(event: string, fn: () => void) {
-    if (!this.listeners.has(event)) this.listeners.set(event, new Set());
-    this.listeners.get(event)!.add(fn);
+const { trackballs } = vi.hoisted(() => ({
+  trackballs: [] as Array<Record<string, unknown>>,
+}));
+
+vi.mock("three/examples/jsm/controls/TrackballControls.js", () => ({
+  TrackballControls: class {
+    constructor() {
+      trackballs.push(this as unknown as Record<string, unknown>);
+    }
+    handleResize() {}
+    update() {}
+    dispose() {}
+    addEventListener() {}
+    removeEventListener() {}
   },
-  removeEventListener(event: string, fn: () => void) {
-    this.listeners.get(event)?.delete(fn);
-  },
-};
+}));
+
+const mockControls = { enabled: true };
 
 const mockPointOfView = vi.fn(() => ({ lat: 22, lng: 12, altitude: 1.72 }));
 
@@ -45,6 +39,8 @@ vi.mock("@/components/three/GlobeClient", () => ({
       if (globeRef && typeof globeRef === "object") {
         (globeRef as { current: unknown }).current = {
           controls: () => mockControls,
+          camera: () => ({ up: { set() {}, clone: () => ({ normalize() {} }) }, position: { applyAxisAngle() {} } }),
+          renderer: () => ({ domElement: document.createElement("canvas") }),
           pointOfView: mockPointOfView,
           pauseAnimation: vi.fn(),
           resumeAnimation: vi.fn(),
@@ -59,10 +55,11 @@ vi.mock("@/components/three/GlobeClient", () => ({
 describe("Globe 360 Rotation & Responsive Layout", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    mockControls.listeners.clear();
+    trackballs.length = 0;
+    mockControls.enabled = true;
   });
 
-  it("configures OrbitControls for unrestricted 360-degree rotation on desktop and mobile", async () => {
+  it("configures trackball controls for unrestricted 360-degree rotation on desktop and mobile", async () => {
     vi.spyOn(webglUtils, "useWebGLSupport").mockReturnValue(true);
     vi.spyOn(webglUtils, "useIsMobileViewport").mockReturnValue(true);
 
@@ -80,16 +77,10 @@ describe("Globe 360 Rotation & Responsive Layout", () => {
 
     expect(screen.getByTestId("orbit-globe-container")).toBeInTheDocument();
     await waitFor(() => {
-      expect(mockControls.enableRotate).toBe(true);
+      expect(trackballs.at(-1)?.noRotate).toBe(false);
     });
-    expect(mockControls.enableZoom).toBe(false);
-    expect(mockControls.enablePan).toBe(false);
-    expect(mockControls.minAzimuthAngle).toBe(-Infinity);
-    expect(mockControls.maxAzimuthAngle).toBe(Infinity);
-    expect(mockControls.minPolarAngle).toBeCloseTo(0.01);
-    expect(mockControls.maxPolarAngle).toBeCloseTo(Math.PI - 0.01);
-    expect(mockControls.enableDamping).toBe(true);
-    expect(mockControls.rotateSpeed).toBeGreaterThanOrEqual(0.95);
+    expect(mockControls.enabled).toBe(false);
+    expect(trackballs.at(-1)).toMatchObject({ noZoom: true, noPan: true });
     expect(mockPointOfView).toHaveBeenCalledWith(
       { lat: 22, lng: 12, altitude: 2.05 },
       0
